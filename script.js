@@ -95,3 +95,23 @@ if (galleryButtons.length && lightbox) {
     }
   }, { passive: true });
 }
+// ===== Backend connection =====
+const API_URL = "https://kaapi-kalam-backend.onrender.com";
+
+document.addEventListener("DOMContentLoaded", () => {
+  const status = document.createElement("p");
+  status.id = "server-status";
+  status.style.cssText = "text-align:center;padding:10px;font-size:14px;";
+  status.textContent = "Checking server...";
+  document.body.appendChild(status);
+
+  fetch(`${API_URL}/api/health`)
+    .then(res => res.json())
+    .then(data => {
+      status.textContent = "Backend says: " + data.message;
+    })
+    .catch(() => {
+      status.textContent = "Backend not reachable";
+    });
+});
+

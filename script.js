@@ -7,22 +7,75 @@ if (burger) {
     burger.setAttribute('aria-expanded', open);
   });
 }
-// Contact form validation (frontend only)
+// Contact form validation & Supabase submission
 const form = document.getElementById('contact-form');
 if (form) {
-  form.addEventListener('submit', (e) => {
+  const SUPABASE_URL = 'https://fnovsawarusxrucggnvw.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_6fDMamPqI_BogQGiydYr_w_HQPLHVKa';
+  const supabaseClient = window.supabase
+    ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
+  const okBanner = document.getElementById('ok');
+  const formErr = document.getElementById('form-err');
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const defaultBtnText = submitBtn ? submitBtn.textContent : 'Send message';
+
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (okBanner) okBanner.style.display = 'none';
+    if (formErr) {
+      formErr.textContent = '';
+      formErr.style.display = 'none';
+    }
+
     let valid = true;
-    const set = (id, msg) => { document.getElementById(id + '-err').textContent = msg; if (msg) valid = false; };
+    const set = (id, msg) => {
+      document.getElementById(id + '-err').textContent = msg;
+      if (msg) valid = false;
+    };
     const name = form.name.value.trim();
     const email = form.email.value.trim();
+    const reason = form.reason.value;
     const msg = form.message.value.trim();
     set('name', name.length < 2 ? 'Please enter your name.' : '');
     set('email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? '' : 'Enter a valid email address.');
     set('message', msg.length < 10 ? 'Message must be at least 10 characters.' : '');
-    if (valid) {
+
+    if (!valid) return;
+
+    if (!supabaseClient) {
+      if (formErr) {
+        formErr.textContent = 'Unable to connect to the server. Please try again later.';
+        formErr.style.display = 'block';
+      }
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+    }
+
+    try {
+      const { error } = await supabaseClient
+        .from('contact_messages')
+        .insert([{ name, email, reason, message: msg }]);
+
+      if (error) throw error;
+
       form.reset();
-      document.getElementById('ok').style.display = 'block';
+      if (okBanner) okBanner.style.display = 'block';
+    } catch (err) {
+      console.error('Failed to submit contact form:', err);
+      if (formErr) {
+        formErr.textContent = 'Something went wrong sending your message. Please try again.';
+        formErr.style.display = 'block';
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = defaultBtnText;
+      }
     }
   });
 }
